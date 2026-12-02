@@ -10,12 +10,14 @@ import {
   FaChevronDown,
   FaArrowRightFromBracket,
   FaCalendarCheck,
+  FaStethoscope,
 } from "react-icons/fa6";
 import { BiSolidDashboard, BiUserCircle } from "react-icons/bi";
 import { TbReportMedical } from "react-icons/tb";
 import useAuth from "../../hooks/useAuth";
 import useRole from "../../hooks/useRole";
 import NavItem from "./NavItem";
+import NavDropdown from "./NavDropdown";
 import logo from "../../assets/FamousDiagnosticLogo.png";
 
 const Navbar = () => {
@@ -42,8 +44,23 @@ const Navbar = () => {
 
   const navItems = [
     { to: "/", label: "Home", icon: <FaHouse /> },
-    { to: "/ourServices", label: "Services", icon: <FaUserDoctor /> },
-    { to: "/allTests", label: "All Tests", icon: <TbReportMedical /> },
+    {
+      label: "Services",
+      icon: <FaUserDoctor />,
+      children: [
+        {
+          to: "/ourServices",
+          label: "Our Services",
+          icon: <FaStethoscope />,
+        },
+        { to: "/doctors", label: "Doctors", icon: <FaUserDoctor /> },
+        {
+          to: "/allTests",
+          label: "Diagnostic Tests",
+          icon: <TbReportMedical />,
+        },
+      ],
+    },
     { to: "/aboutUs", label: "About Us", icon: <FaCircleInfo /> },
     { to: "/contactUs", label: "Contact Us", icon: <FaPhoneVolume /> },
   ];
@@ -96,9 +113,17 @@ const Navbar = () => {
         </Link>
 
         <ul className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 lg:flex xl:gap-2">
-          {navItems.map((item) => (
-            <NavItem key={item.to} {...item} onClick={closeMobile} />
-          ))}
+          {navItems.map((item) =>
+            item.children ? (
+              <NavDropdown
+                key={item.label}
+                {...item}
+                onClick={closeMobile}
+              />
+            ) : (
+              <NavItem key={item.to} {...item} onClick={closeMobile} />
+            ),
+          )}
         </ul>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -203,9 +228,23 @@ const Navbar = () => {
         }`}
       >
         <ul className="flex flex-col gap-1 p-3">
-          {navItems.map((item) => (
-            <NavItem key={item.to} {...item} mobile onClick={closeMobile} />
-          ))}
+          {navItems.map((item) =>
+            item.children ? (
+              <NavDropdown
+                key={item.label}
+                {...item}
+                mobile
+                onClick={closeMobile}
+              />
+            ) : (
+              <NavItem
+                key={item.to}
+                {...item}
+                mobile
+                onClick={closeMobile}
+              />
+            ),
+          )}
 
           {!user && (
             <li className="mt-2">
