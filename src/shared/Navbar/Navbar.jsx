@@ -103,7 +103,7 @@ const Navbar = () => {
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <Link
-            to="/contactUs"
+            to="/doctors"
             onClick={closeMobile}
             className="hidden items-center gap-2 whitespace-nowrap rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-200 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-blue-300 xl:inline-flex"
           >
@@ -221,7 +221,7 @@ const Navbar = () => {
 
           <li className="mt-1">
             <Link
-              to="/contactUs"
+              to="/doctors"
               onClick={closeMobile}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-blue-200"
             >
