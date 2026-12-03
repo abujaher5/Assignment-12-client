@@ -81,16 +81,34 @@ const MyListings = () => {
   const handleCheckout = () => {
     if (listing.length === 0) return;
 
+    const isDark = window.matchMedia(
+      "(prefers-color-scheme: dark)",
+    ).matches;
+
     Swal.fire({
       title: "Confirm your booking",
       html: `
-        <p style="font-size:14px;color:#64748b;margin:0 0 8px">
+        <p style="font-size:13px;font-weight:500;color:${isDark ? "#94a3b8" : "#64748b"};margin:0 0 6px">
           ${listing.length} test${listing.length > 1 ? "s" : ""} selected
         </p>
-        <p style="font-size:22px;font-weight:800;color:#2563eb;margin:0">
+        <p style="font-size:24px;font-weight:800;color:${isDark ? "#60a5fa" : "#2563eb"};margin:0">
           ৳ ${formatPrice(totalPrice)}
         </p>
       `,
+      background: isDark ? "#1e293b" : "#ffffff",
+      color: isDark ? "#f8fafc" : "#1e293b",
+      customClass: {
+        popup:
+          "!rounded-3xl !border !border-slate-200 !p-6 !shadow-2xl dark:!border-slate-700",
+        title: "!text-lg !font-extrabold !text-slate-800 dark:!text-white",
+        htmlContainer: "!mt-2",
+        input:
+          "!mt-4 !w-full !rounded-xl !border !border-slate-200 !bg-slate-50 !px-4 !py-3 !text-sm !font-medium !text-slate-800 !shadow-none focus:!border-blue-400 focus:!ring-2 focus:!ring-blue-100 dark:!border-slate-600 dark:!bg-slate-900/40 dark:!text-white",
+        confirmButton:
+          "!rounded-xl !px-5 !py-2.5 !text-sm !font-semibold !shadow-md",
+        cancelButton:
+          "!rounded-xl !px-5 !py-2.5 !text-sm !font-semibold",
+      },
       input: "select",
       inputOptions: {
         bkash: "bKash",
