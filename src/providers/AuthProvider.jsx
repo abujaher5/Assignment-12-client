@@ -83,6 +83,36 @@ const AuthProvider = ({ children }) => {
     return () => unSubscribe();
   }, [axiosPublic]);
 
+  // Keep the access token fresh while the user stays signed in.
+  useEffect(() => {
+    if (!user?.email) return;
+
+    const refreshToken = async () => {
+      try {
+        const res = await axiosPublic.post("/jwt", { email: user.email });
+        if (res.data.token) {
+          localStorage.setItem("access-token", res.data.token);
+        }
+      } catch (error) {
+        console.log(error);
+      }
+    };
+
+    const intervalId = setInterval(refreshToken, 30 * 60 * 1000);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        refreshToken();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [user?.email, axiosPublic]);
+
   const authInfo = {
     user,
     loading,

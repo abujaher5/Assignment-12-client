@@ -1,43 +1,78 @@
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
-import useAuth from "./useAuth";
+import { getAuth } from "firebase/auth";
+import app from "../firebase/firebase.config";
+
+const baseURL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const auth = getAuth(app);
 
 const axiosSecure = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000",
+  baseURL,
+  timeout: 20000,
 });
-const useAxiosSecure = () => {
-  const navigate = useNavigate();
-  const { logOut } = useAuth();
 
-  axiosSecure.interceptors.request.use(
-    function (config) {
-      const token = localStorage.getItem("access-token");
-
+axiosSecure.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("access-token");
+    if (token) {
       config.headers.authorization = `Bearer ${token}`;
-      return config;
-    },
-    function (error) {
-      return Promise.reject(error);
     }
-  );
+    return config;
+  },
+  (error) => Promise.reject(error),
+);
 
-  // intercepts 401 and 403 status
+const handleAuthFailure = async () => {
+  localStorage.removeItem("access-token");
 
-  axiosSecure.interceptors.response.use(
-    function (response) {
-      return response;
-    },
+  try {
+    if (auth.currentUser) {
+      await auth.signOut();
+    }
+  } catch (error) {
+    console.log(error);
+  }
 
-    async (error) => {
-      const status = error.response.status;
-      // for 401 or 403 logOut the user and move the user to the login page
-      if (status === 401 || status === 403) {
-        await logOut();
-        navigate("/login");
+  if (window.location.pathname !== "/login") {
+    window.location.replace("/login");
+  }
+};
+
+axiosSecure.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const status = error.response?.status;
+    const original = error.config;
+
+    if (status === 401 && original && !original._retry) {
+      original._retry = true;
+      const email = auth.currentUser?.email;
+
+      if (email) {
+        try {
+          const res = await axios.post(
+            `${baseURL}/jwt`,
+            { email },
+            { timeout: 15000 },
+          );
+          if (res.data?.token) {
+            localStorage.setItem("access-token", res.data.token);
+            return axiosSecure(original);
+          }
+        } catch (refreshError) {
+          console.log(refreshError);
+        }
       }
-      return Promise.reject(error);
     }
-  );
+
+    if (status === 401) {
+      await handleAuthFailure();
+    }
+
+    return Promise.reject(error);
+  },
+);
+
+const useAxiosSecure = () => {
   return axiosSecure;
 };
 
