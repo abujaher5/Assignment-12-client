@@ -18,6 +18,13 @@ import {
 import "@smastrom/react-rating/style.css";
 import useAuth from "../../hooks/useAuth";
 import useAxiosSecure from "../../hooks/useAxiosSecure";
+import {
+  getDayNameFromDate,
+  isDateAvailable,
+  parseDays,
+  parseTimes,
+  todayInputValue,
+} from "../../utils/schedule";
 
 const highlights = [
   {
@@ -55,7 +62,16 @@ const DoctorDetails = () => {
     email: doctorEmail,
   } = doctor;
 
-  const { register, handleSubmit, reset } = useForm();
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm();
+
+  const availableSlots = parseTimes(availableTime);
+  const availableDays = parseDays(availableOn);
+  const minDate = todayInputValue();
 
   const handleBooking = (data) => {
     if (!user?.email) {
@@ -240,9 +256,37 @@ const DoctorDetails = () => {
               </label>
               <input
                 type="date"
-                {...register("appointmentDate", { required: true })}
+                min={minDate}
+                {...register("appointmentDate", {
+                  required: "Appointment date is required",
+                  validate: (value) => {
+                    if (!value) return true;
+                    if (value < minDate) {
+                      return "Appointment date cannot be in the past";
+                    }
+                    if (!isDateAvailable(availableOn, value)) {
+                      return `${name} is not available on ${getDayNameFromDate(
+                        value,
+                      )}. Available days: ${availableDays.join(", ")}`;
+                    }
+                    return true;
+                  },
+                })}
                 className="input input-bordered w-full border-slate-200 focus:border-blue-500 dark:border-slate-600 dark:bg-slate-900/40 dark:text-white"
               />
+              {errors.appointmentDate && (
+                <p className="mt-1.5 text-xs font-medium text-rose-500">
+                  {errors.appointmentDate.message}
+                </p>
+              )}
+              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                Available days:{" "}
+                <span className="font-semibold text-blue-600 dark:text-blue-400">
+                  {availableDays.length > 0
+                    ? availableDays.join(", ")
+                    : "Every Day"}
+                </span>
+              </p>
             </div>
 
             <div className="form-control w-full">
@@ -251,11 +295,39 @@ const DoctorDetails = () => {
                   Appointment Time*
                 </span>
               </label>
-              <input
-                type="time"
-                {...register("appointmentTime", { required: true })}
-                className="input input-bordered w-full border-slate-200 focus:border-blue-500 dark:border-slate-600 dark:bg-slate-900/40 dark:text-white"
-              />
+              {availableSlots.length > 0 ? (
+                <select
+                  {...register("appointmentTime", {
+                    required: "Please select an available time period",
+                  })}
+                  className="select select-bordered w-full border-slate-200 focus:border-blue-500 dark:border-slate-600 dark:bg-slate-900/40 dark:text-white"
+                >
+                  <option value="">Select available time</option>
+                  {availableSlots.map((slot) => (
+                    <option key={slot} value={slot}>
+                      {slot}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="time"
+                  {...register("appointmentTime", {
+                    required: "Appointment time is required",
+                  })}
+                  className="input input-bordered w-full border-slate-200 focus:border-blue-500 dark:border-slate-600 dark:bg-slate-900/40 dark:text-white"
+                />
+              )}
+              {errors.appointmentTime && (
+                <p className="mt-1.5 text-xs font-medium text-rose-500">
+                  {errors.appointmentTime.message}
+                </p>
+              )}
+              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                {availableSlots.length > 0
+                  ? "Time options are based on the doctor's available periods."
+                  : "This doctor has not set specific periods yet."}
+              </p>
             </div>
 
             <div className="sm:col-span-2 flex flex-col gap-3 sm:flex-row">

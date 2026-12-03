@@ -15,20 +15,10 @@ import {
 } from "react-icons/fa6";
 import useAxiosPublic from "../../../hooks/useAxiosPublic";
 import useAxiosSecure from "../../../hooks/useAxiosSecure";
+import { timeSlots, weekDays } from "../../../utils/schedule";
 
 const image_hosting_key = import.meta.env.VITE_image_hosting_key;
 const image_hosting_api = `https://api.imgbb.com/1/upload?key=${image_hosting_key}`;
-
-const weekDays = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"];
-
-const timeSlots = [
-  { label: "Morning", time: "8:00 AM - 12:00 PM" },
-  { label: "Noon", time: "12:00 PM - 3:00 PM" },
-  { label: "Afternoon", time: "3:00 PM - 6:00 PM" },
-  { label: "Evening", time: "6:00 PM - 9:00 PM" },
-  { label: "Night", time: "9:00 PM - 12:00 AM" },
-  { label: "All Day", time: "24 Hours (Day & Night)" },
-];
 
 const specialtySuggestions = [
   "Cardiologist",

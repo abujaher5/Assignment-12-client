@@ -17,6 +17,14 @@ import {
 } from "react-icons/fa6";
 import useAuth from "../../../hooks/useAuth";
 import useAxiosSecure from "../../../hooks/useAxiosSecure";
+import {
+  dayOptions,
+  knownSlotValues,
+  parseDays,
+  parseTimes,
+  slotValue,
+  timeSlots,
+} from "../../../utils/schedule";
 
 const inputClass =
   "w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-100 dark:border-slate-600 dark:bg-slate-900/40 dark:text-white dark:focus:ring-blue-500/20";
@@ -49,8 +57,53 @@ const DoctorProfile = () => {
     register,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { isSubmitting, errors },
   } = useForm();
+
+  const availableOn = watch("availableOn");
+  const availableTime = watch("availableTime");
+
+  const selectedDays = parseDays(availableOn);
+  const selectedTimes = parseTimes(availableTime).filter((item) =>
+    knownSlotValues.includes(item),
+  );
+
+  const toggleDay = (day) => {
+    let next;
+    if (day === "Every Day") {
+      next = selectedDays.includes(day) ? [] : ["Every Day"];
+    } else {
+      const base = selectedDays.filter((item) => item !== "Every Day");
+      next = base.includes(day)
+        ? base.filter((item) => item !== day)
+        : [...base, day];
+    }
+    setValue("availableOn", next.join(", "), {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  };
+
+  const toggleTimeSlot = (slot) => {
+    const value = slotValue(slot);
+    let next;
+    if (slot.label === "All Day") {
+      next = selectedTimes.includes(value) ? [] : [value];
+    } else {
+      const base = selectedTimes.filter(
+        (item) => !item.startsWith("All Day"),
+      );
+      next = base.includes(value)
+        ? base.filter((item) => item !== value)
+        : [...base, value];
+    }
+    setValue("availableTime", next.join(", "), {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  };
 
   useEffect(() => {
     if (profile) {
@@ -337,18 +390,33 @@ const DoctorProfile = () => {
 
           <div>
             <label className={labelClass}>Available On</label>
-            <div className="relative">
-              <FaCalendarDays className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                className={inputClass}
-                placeholder="Sat, Sun, Mon"
-                {...register("availableOn", {
-                  required: "Availability days are required",
-                })}
-              />
+            <input
+              type="hidden"
+              {...register("availableOn", {
+                required: "Please select at least one available day",
+              })}
+            />
+            <div className="flex flex-wrap gap-2">
+              {dayOptions.map((day) => {
+                const active = selectedDays.includes(day);
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() => toggleDay(day)}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                      active
+                        ? "border-blue-500 bg-blue-600 text-white shadow-sm shadow-blue-200 dark:shadow-blue-900/30"
+                        : "border-slate-200 bg-slate-50 text-slate-600 hover:border-blue-300 hover:text-blue-600 dark:border-slate-600 dark:bg-slate-900/40 dark:text-slate-300"
+                    }`}
+                  >
+                    {day}
+                  </button>
+                );
+              })}
             </div>
             {errors.availableOn && (
-              <p className="mt-1 text-xs text-red-500">
+              <p className="mt-1.5 text-xs font-medium text-red-500">
                 {errors.availableOn.message}
               </p>
             )}
@@ -356,18 +424,41 @@ const DoctorProfile = () => {
 
           <div>
             <label className={labelClass}>Available Time</label>
-            <div className="relative">
-              <FaClock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                className={inputClass}
-                placeholder="10.00 am to 2.00 pm"
-                {...register("availableTime", {
-                  required: "Availability time is required",
-                })}
-              />
+            <input
+              type="hidden"
+              {...register("availableTime", {
+                required: "Please select at least one time period",
+              })}
+            />
+            <div className="flex flex-wrap gap-2">
+              {timeSlots.map((slot) => {
+                const value = slotValue(slot);
+                const active = selectedTimes.includes(value);
+                return (
+                  <button
+                    key={slot.label}
+                    type="button"
+                    onClick={() => toggleTimeSlot(slot)}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                      active
+                        ? "border-cyan-500 bg-cyan-600 text-white shadow-sm shadow-cyan-200 dark:shadow-cyan-900/30"
+                        : "border-slate-200 bg-slate-50 text-slate-600 hover:border-cyan-300 hover:text-cyan-600 dark:border-slate-600 dark:bg-slate-900/40 dark:text-slate-300"
+                    }`}
+                  >
+                    {slot.label}
+                    <span
+                      className={`ml-1 font-normal ${
+                        active ? "text-cyan-50" : "text-slate-400"
+                      }`}
+                    >
+                      {slot.time}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
             {errors.availableTime && (
-              <p className="mt-1 text-xs text-red-500">
+              <p className="mt-1.5 text-xs font-medium text-red-500">
                 {errors.availableTime.message}
               </p>
             )}
