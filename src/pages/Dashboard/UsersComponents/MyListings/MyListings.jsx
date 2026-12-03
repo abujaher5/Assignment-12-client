@@ -12,6 +12,7 @@ import {
   FaTrash,
   FaVial,
 } from "react-icons/fa6";
+import useAuth from "../../../../hooks/useAuth";
 import useAxiosSecure from "../../../../hooks/useAxiosSecure";
 import useListing from "../../../../hooks/useListing";
 
@@ -19,6 +20,7 @@ const formatPrice = (value) => Number(value || 0).toLocaleString("en-BD");
 
 const MyListings = () => {
   const axiosSecure = useAxiosSecure();
+  const { user } = useAuth();
   const [listing, refetch, isLoading] = useListing();
 
   const totalPrice = listing.reduce(
@@ -106,6 +108,16 @@ const MyListings = () => {
     }).then(async (result) => {
       if (!result.isConfirmed) return;
 
+      if (!user?.email) {
+        Swal.fire({
+          icon: "warning",
+          title: "Please login first",
+          text: "You need to be logged in to complete this booking.",
+          confirmButtonColor: "#2563eb",
+        });
+        return;
+      }
+
       Swal.fire({
         title: "Processing payment...",
         text: "Please wait while we confirm your booking.",
@@ -115,6 +127,28 @@ const MyListings = () => {
       });
 
       try {
+        const booking = {
+          email: user.email,
+          patientName: user.displayName || "",
+          patientEmail: user.email,
+          tests: listing.map((item) => ({
+            testId: item._id,
+            name: item.name,
+            category: item.category || "",
+            price: Number(item.price || 0),
+            image: item.image || "",
+            testDetails: item.testDetails || "",
+          })),
+          totalPrice,
+          paymentMethod: result.value,
+          paymentStatus: result.value === "cash" ? "Unpaid" : "Paid",
+        };
+
+        const bookingRes = await axiosSecure.post("/testBookings", booking);
+        if (!bookingRes.data.insertedId) {
+          throw new Error("Could not save your booking. Please try again.");
+        }
+
         await Promise.all(
           listing.map((item) => axiosSecure.delete(`/myListings/${item._id}`)),
         );
@@ -123,14 +157,20 @@ const MyListings = () => {
         Swal.fire({
           icon: "success",
           title: "Booking confirmed!",
-          text: "Our team will contact you shortly to schedule your sample collection.",
+          text:
+            result.value === "cash"
+              ? "Your tests are booked. Please pay during sample collection. You can track this booking in Payment History."
+              : "Your tests are booked and payment is confirmed. You can track this booking in Payment History.",
           confirmButtonColor: "#2563eb",
         });
-      } catch {
+      } catch (error) {
         Swal.fire({
           icon: "error",
           title: "Payment failed",
-          text: "Something went wrong. Please try again or call our hotline.",
+          text:
+            error?.response?.data?.message ||
+            error?.message ||
+            "Something went wrong. Please try again or call our hotline.",
           confirmButtonColor: "#2563eb",
         });
       }
