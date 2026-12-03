@@ -115,11 +115,7 @@ const Navbar = () => {
         <ul className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 lg:flex xl:gap-2">
           {navItems.map((item) =>
             item.children ? (
-              <NavDropdown
-                key={item.label}
-                {...item}
-                onClick={closeMobile}
-              />
+              <NavDropdown key={item.label} {...item} onClick={closeMobile} />
             ) : (
               <NavItem key={item.to} {...item} onClick={closeMobile} />
             ),
@@ -237,12 +233,7 @@ const Navbar = () => {
                 onClick={closeMobile}
               />
             ) : (
-              <NavItem
-                key={item.to}
-                {...item}
-                mobile
-                onClick={closeMobile}
-              />
+              <NavItem key={item.to} {...item} mobile onClick={closeMobile} />
             ),
           )}
 
