@@ -1,49 +1,20 @@
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Pagination, Navigation } from "swiper/modules";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import {
-  FaPhone,
-  FaUserDoctor,
+  FaImages,
   FaMoneyCheckDollar,
+  FaPhone,
   FaTruckMedical,
+  FaUserDoctor,
 } from "react-icons/fa6";
 import Slide from "../../../components/SocialLogin/BannerSlide/Slide";
+import useAxiosPublic from "../../../hooks/useAxiosPublic";
 
 import "swiper/css";
 import "swiper/css/pagination";
 import "swiper/css/navigation";
-
-const img1 = "https://i.ibb.co.com/4ZDSpT5/banner-Img.jpg";
-const img2 = "https://i.ibb.co.com/fdTXj4C7/doctors-office-flatlay.jpg";
-
-const slides = [
-  {
-    img: img1,
-    badge: "Trusted Diagnostic Center",
-    title: "Precise Reports,",
-    highlight: "Confident Diagnosis",
-    description:
-      "Advanced pathology, radiology and imaging services with quick, reliable results that you and your doctor can truly trust.",
-    stats: [
-      { value: "25+", label: "Years Experience" },
-      { value: "150k+", label: "Tests Done" },
-      { value: "24/7", label: "Emergency" },
-    ],
-  },
-  {
-    img: img2,
-    badge: "Modern Laboratory",
-    title: "Advanced Technology,",
-    highlight: "Compassionate Care",
-    description:
-      "From routine blood tests to specialized imaging, our certified experts deliver accurate reports with fast turnaround.",
-    stats: [
-      { value: "50+", label: "Test Panels" },
-      { value: "40+", label: "Specialists" },
-      { value: "99.9%", label: "Accuracy" },
-    ],
-  },
-];
 
 const actions = [
   {
@@ -76,30 +47,111 @@ const actions = [
   },
 ];
 
+const slideDesigns = [
+  {
+    badge: "Trusted Diagnostic Center",
+    stats: [
+      { value: "25+", label: "Years Experience" },
+      { value: "150k+", label: "Tests Done" },
+      { value: "24/7", label: "Emergency" },
+    ],
+  },
+  {
+    badge: "Modern Laboratory",
+    stats: [
+      { value: "50+", label: "Test Panels" },
+      { value: "40+", label: "Specialists" },
+      { value: "99.9%", label: "Accuracy" },
+    ],
+  },
+  {
+    badge: "Advanced Imaging",
+    stats: [
+      { value: "15+", label: "Imaging Suites" },
+      { value: "24/7", label: "Reporting" },
+      { value: "100%", label: "Digital Reports" },
+    ],
+  },
+];
+
+const splitHeading = (heading = "") => {
+  const commaIndex = heading.lastIndexOf(",");
+  if (commaIndex === -1) {
+    return { title: heading, highlight: "" };
+  }
+  return {
+    title: heading.slice(0, commaIndex + 1).trim(),
+    highlight: heading.slice(commaIndex + 1).trim(),
+  };
+};
+
 const Banner = () => {
+  const axiosPublic = useAxiosPublic();
+
+  const { data: banners = [], isLoading } = useQuery({
+    queryKey: ["banners"],
+    queryFn: async () => {
+      const res = await axiosPublic.get("/banners");
+      return res.data;
+    },
+  });
+
+  const activeSlides = banners
+    .filter((banner) => banner.image)
+    .map((banner, index) => {
+      const design = slideDesigns[index % slideDesigns.length];
+      const { title, highlight } = splitHeading(banner.bHeading || "");
+      return {
+        id: banner._id || `banner-${index}`,
+        img: banner.image,
+        badge: design.badge,
+        title,
+        highlight,
+        description: banner.bDetails || "",
+        buttonName: banner.buttonName || "Book Appointment",
+        stats: design.stats,
+      };
+    });
+
+  const isCarousel = activeSlides.length > 1;
+
   return (
     <div className="mx-auto my-8 max-w-7xl px-4 sm:px-6 lg:px-8">
       <div className="overflow-hidden rounded-3xl shadow-xl shadow-slate-300/40 dark:shadow-black/40">
-        <Swiper
-          spaceBetween={0}
-          loop={true}
-          autoplay={{
-            delay: 4500,
-            disableOnInteraction: false,
-          }}
-          pagination={{
-            clickable: true,
-          }}
-          navigation={true}
-          modules={[Autoplay, Pagination, Navigation]}
-          className="hero-swiper"
-        >
-          {slides.map((slide) => (
-            <SwiperSlide key={slide.img}>
-              <Slide {...slide} />
-            </SwiperSlide>
-          ))}
-        </Swiper>
+        {isLoading ? (
+          <div className="h-[480px] animate-pulse bg-slate-200 dark:bg-slate-800 sm:h-[540px] lg:h-[600px]" />
+        ) : activeSlides.length === 0 ? (
+          <div className="flex h-[420px] flex-col items-center justify-center gap-3 bg-gradient-to-br from-slate-900 via-slate-800 to-blue-900 px-6 text-center text-white">
+            <FaImages className="text-5xl text-blue-300" />
+            <p className="text-lg font-bold">No banners available</p>
+            <p className="max-w-sm text-sm text-slate-300">
+              Banners added from the admin dashboard will appear here.
+            </p>
+          </div>
+        ) : (
+          <Swiper
+            spaceBetween={0}
+            loop={isCarousel}
+            autoplay={
+              isCarousel
+                ? {
+                    delay: 4500,
+                    disableOnInteraction: false,
+                  }
+                : false
+            }
+            pagination={isCarousel ? { clickable: true } : false}
+            navigation={isCarousel}
+            modules={[Autoplay, Pagination, Navigation]}
+            className="hero-swiper"
+          >
+            {activeSlides.map((slide, index) => (
+              <SwiperSlide key={slide.id || `${slide.img}-${index}`}>
+                <Slide {...slide} />
+              </SwiperSlide>
+            ))}
+          </Swiper>
+        )}
       </div>
 
       <div className="relative z-20 mx-auto -mt-8 grid max-w-6xl grid-cols-2 gap-3 px-2 sm:-mt-12 sm:gap-4 lg:-mt-14 lg:grid-cols-4 lg:px-6">

@@ -5,7 +5,15 @@ import {
   FaHeartPulse,
 } from "react-icons/fa6";
 
-const Slide = ({ img, badge, title, highlight, description, stats = [] }) => {
+const Slide = ({
+  img,
+  badge,
+  title,
+  highlight,
+  description,
+  stats = [],
+  buttonName = "Book Appointment",
+}) => {
   return (
     <section className="relative flex h-[480px] w-full items-center overflow-hidden sm:h-[540px] lg:h-[600px]">
       <img
@@ -27,7 +35,13 @@ const Slide = ({ img, badge, title, highlight, description, stats = [] }) => {
           )}
 
           <h1 className="text-3xl font-extrabold leading-[1.15] sm:text-4xl lg:text-5xl">
-            {title} <span className="text-cyan-300">{highlight}</span>
+            {title}
+            {highlight && (
+              <>
+                {" "}
+                <span className="text-cyan-300">{highlight}</span>
+              </>
+            )}
           </h1>
 
           <p className="mt-5 max-w-lg text-sm leading-relaxed text-slate-100 sm:text-base">
@@ -39,7 +53,7 @@ const Slide = ({ img, badge, title, highlight, description, stats = [] }) => {
               to="/contactUs"
               className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/30 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl"
             >
-              <FaCalendarCheck /> Book Appointment
+              <FaCalendarCheck /> {buttonName}
             </Link>
             <Link
               to="/allTests"
