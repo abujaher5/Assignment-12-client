@@ -1,165 +1,401 @@
+import { useEffect, useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
+import { Link, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
+import {
+  FaArrowRight,
+  FaCircleCheck,
+  FaImage,
+  FaListCheck,
+  FaPlus,
+  FaVial,
+} from "react-icons/fa6";
 import useAxiosPublic from "../../../hooks/useAxiosPublic";
 import useAxiosSecure from "../../../hooks/useAxiosSecure";
-import { useForm } from "react-hook-form";
-import { useNavigate } from "react-router-dom";
+
 const image_hosting_key = import.meta.env.VITE_image_hosting_key;
 const image_hosting_api = `https://api.imgbb.com/1/upload?key=${image_hosting_key}`;
+
+const categories = [
+  { value: "pathology", label: "Pathology", hint: "Blood, urine and lab tests" },
+  { value: "radiology", label: "Radiology", hint: "X-ray, CT and MRI scans" },
+  { value: "imaginary", label: "Imaging", hint: "Ultrasound and imaging tests" },
+];
+
+const categoryStyles = {
+  pathology:
+    "bg-rose-100 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
+  radiology:
+    "bg-blue-100 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400",
+  imaginary:
+    "bg-violet-100 text-violet-700 dark:bg-violet-500/10 dark:text-violet-400",
+};
+
+const inputClass =
+  "w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-blue-50 focus:ring-2 focus:ring-blue-100 dark:border-slate-600 dark:bg-slate-900/40 dark:text-white dark:focus:bg-slate-900 dark:focus:ring-blue-500/20";
+
+const labelClass =
+  "mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200";
 
 const AddTests = () => {
   const axiosSecure = useAxiosSecure();
   const axiosPublic = useAxiosPublic();
-  const { register, handleSubmit, reset } = useForm();
   const navigate = useNavigate();
+  const {
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    defaultValues: {
+      name: "",
+      category: "",
+      price: "",
+      details: "",
+    },
+  });
+
+  const [preview, setPreview] = useState(null);
+
+  const image = watch("image");
+  const name = watch("name");
+  const category = watch("category");
+  const price = watch("price");
+  const details = watch("details");
+
+  const imageFile = image?.[0];
+
+  useEffect(() => {
+    if (!imageFile) {
+      setPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(imageFile);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [imageFile]);
+
+  const categoryMeta = useMemo(
+    () => categories.find((item) => item.value === category),
+    [category],
+  );
+
   const onSubmit = async (data) => {
-    // image upload to imgbb and then get an url
+    try {
+      const formData = { image: data.image[0] };
+      const res = await axiosPublic.post(image_hosting_api, formData, {
+        headers: {
+          "content-type": "multipart/form-data",
+        },
+      });
 
-    const imageFile = { image: data.image[0] };
-    const res = await axiosPublic.post(image_hosting_api, imageFile, {
-      headers: {
-        "content-type": "multipart/form-data",
-      },
-    });
+      if (!res.data.success) {
+        throw new Error("Image upload failed. Please try again.");
+      }
 
-    if (res.data.success) {
-      //now send the testItem data to the server with the image url
       const testItem = {
-        name: data.name,
+        name: data.name.trim(),
         category: data.category,
-        price: parseFloat(data.price),
-        testDetails: data.details,
+        price: Number(data.price),
+        testDetails: data.details?.trim() || "",
         image: res.data.data.display_url,
       };
+
       const testRes = await axiosSecure.post("/tests", testItem);
-      console.log(testRes.data);
 
       if (testRes.data.insertedId) {
-        // show success popup
-
         reset();
+        setPreview(null);
         Swal.fire({
           position: "top-end",
           icon: "success",
-          title: `${data.name} is added to the test.`,
+          title: `${testItem.name} has been added.`,
           showConfirmButton: false,
           timer: 1500,
         });
-        navigate("/allTests");
+        navigate("/dashboard/manageTests");
       }
+    } catch (error) {
+      Swal.fire({
+        icon: "error",
+        title: "Could not add test",
+        text:
+          error?.response?.data?.message ||
+          error?.message ||
+          "Something went wrong. Please try again.",
+        confirmButtonColor: "#2563eb",
+      });
     }
   };
-  //   console.log("with image url", res.data);
+
+  const handleReset = () => {
+    reset();
+    setPreview(null);
+  };
+
   return (
-    <div>
-      <h2 className="text-blue-600 text-center text-3xl font-bold uppercase">
-        Add a Test
-      </h2>
-
-      <div className="  mt-6 bg-cyan-700 p-10 rounded-xl shadow-lg text-white ">
-        <form onSubmit={handleSubmit(onSubmit)}>
-          <div className="form-control w-full">
-            <label className="label">
-              <span className="label-text text-white ">Test Name</span>
-            </label>
-            <input
-              type="text"
-              placeholder="Test Name"
-              {...register("name", { required: true })}
-              className="input input-bordered
-              text-black
-              placeholder-black placeholder-opacity-40
-              md:placeholder-black lg:placeholder-black
-              focus:bg-white
-              
-      
-              w-full "
-            />
+    <section className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 text-xl text-white shadow-lg shadow-blue-200 dark:shadow-blue-900/30">
+            <FaVial />
+          </span>
+          <div>
+            <h2 className="text-2xl font-extrabold text-slate-800 dark:text-white">
+              Add a Test
+            </h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Create a new diagnostic test for the test directory.
+            </p>
           </div>
-
-          <div className="flex flex-col lg:flex-row lg:gap-6">
-            <div className="form-control w-full ">
-              <label className="label">
-                <span className="label-text text-white">Category</span>
-              </label>
-              {/* <input
-                type="category"
-                required
-                placeholder="category"
-                {...register("category", { required: true })}
-                className="input input-bordered
-         text-black
-         placeholder-opacity-40
-         text-opacity-40
-            
-              focus:bg-white w-full "
-              /> */}
-
-              <select
-                defaultValue={"default"}
-                {...register("category", { required: true })}
-                className="select text-black  select-neutral w-full"
-              >
-                <option value={"default"} disabled>
-                  Select A Category
-                </option>
-                <option value={"pathology"}>Pathology</option>
-                <option value={"radiology"}>Radiology</option>
-                <option value={"imaginary"}>Imaginary</option>
-              </select>
-            </div>
-
-            <div className="form-control w-full">
-              <label className="label">
-                <span className="label-text text-white">Price</span>
-              </label>
-              <input
-                type="number"
-                required
-                placeholder="Price"
-                {...register("price", { required: true })}
-                className="input input-bordered
-                text-black
-              placeholder-black placeholder-opacity-40
-              md:placeholder-black lg:placeholder-black
-              focus:bg-white w-full "
-              />
-            </div>
-          </div>
-
-          <div className="form-control">
-            <div className="label">
-              <span className="label-text text-white">Test Details</span>
-            </div>
-            <textarea
-              {...register("details")}
-              className="textarea textarea-bordered h-16 lg:h-24
-              text-black
-              placeholder-black placeholder-opacity-40
-              md:placeholder-black lg:placeholder-black
-              focus:bg-white
-              "
-              placeholder="Test Details"
-            ></textarea>
-          </div>
-          <div className="form-control w-full max-w-xs ">
-            <div className="label">
-              <span className="label-text text-white">Test Image*</span>
-            </div>
-
-            <input
-              {...register("image", { required: true })}
-              type="file"
-              className="file-input text-black file-input-bordered w-full max-w-xs"
-            />
-          </div>
-          {/* <input className="btn btn-outline" type="submit" value={"Add Item"} /> */}
-
-          <button className="btn my-6 bg-blue-500  w-full uppercase">
-            Add Test
-          </button>
-        </form>
+        </div>
+        <Link
+          to="/dashboard/manageTests"
+          className="inline-flex w-fit items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:border-blue-300 hover:text-blue-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300"
+        >
+          <FaListCheck /> Manage Tests
+        </Link>
       </div>
-    </div>
+
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <div className="xl:col-span-2">
+          <div className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-lg shadow-slate-200/50 dark:border-slate-700 dark:bg-slate-800 dark:shadow-black/30">
+            <div className="h-1.5 bg-gradient-to-r from-blue-600 to-cyan-500" />
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 p-5 sm:p-7">
+              <div>
+                <label htmlFor="name" className={labelClass}>
+                  Test Name <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  id="name"
+                  type="text"
+                  placeholder="e.g. Complete Blood Count (CBC)"
+                  className={inputClass}
+                  {...register("name", {
+                    required: "Test name is required",
+                    minLength: {
+                      value: 3,
+                      message: "Test name must be at least 3 characters",
+                    },
+                  })}
+                />
+                {errors.name && (
+                  <p className="mt-1.5 text-xs font-medium text-rose-500">
+                    {errors.name.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="category" className={labelClass}>
+                    Category <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    id="category"
+                    className={inputClass}
+                    {...register("category", {
+                      required: "Please select a category",
+                    })}
+                  >
+                    <option value="" disabled>
+                      Select a category
+                    </option>
+                    {categories.map((item) => (
+                      <option key={item.value} value={item.value}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.category ? (
+                    <p className="mt-1.5 text-xs font-medium text-rose-500">
+                      {errors.category.message}
+                    </p>
+                  ) : (
+                    <p className="mt-1.5 text-xs text-slate-400">
+                      {categoryMeta?.hint || "Choose the test department"}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="price" className={labelClass}>
+                    Price (৳) <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    id="price"
+                    type="number"
+                    min="0"
+                    step="any"
+                    placeholder="e.g. 1200"
+                    className={inputClass}
+                    {...register("price", {
+                      required: "Price is required",
+                      min: {
+                        value: 0,
+                        message: "Price cannot be negative",
+                      },
+                      valueAsNumber: true,
+                    })}
+                  />
+                  {errors.price && (
+                    <p className="mt-1.5 text-xs font-medium text-rose-500">
+                      {errors.price.message}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="details" className={labelClass}>
+                  Test Details
+                </label>
+                <textarea
+                  id="details"
+                  rows={5}
+                  placeholder="Preparation instructions, what the test measures, report delivery time..."
+                  className={`${inputClass} resize-none`}
+                  {...register("details")}
+                ></textarea>
+                <p className="mt-1.5 text-xs text-slate-400">
+                  Optional, but helpful for patients before they book.
+                </p>
+              </div>
+
+              <div>
+                <label htmlFor="image" className={labelClass}>
+                  Test Image <span className="text-rose-500">*</span>
+                </label>
+                <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center transition hover:border-blue-300 hover:bg-blue-50/50 dark:border-slate-600 dark:bg-slate-900/40 dark:hover:border-blue-500/50 dark:hover:bg-slate-900">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-100 text-lg text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+                    <FaImage />
+                  </span>
+                  <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                    {imageFile ? imageFile.name : "Click to upload a test image"}
+                  </span>
+                  <span className="text-xs text-slate-400">
+                    PNG or JPG, square images look best
+                  </span>
+                  <input
+                    id="image"
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    {...register("image", {
+                      required: "Test image is required",
+                    })}
+                  />
+                </label>
+                {errors.image && (
+                  <p className="mt-1.5 text-xs font-medium text-rose-500">
+                    {errors.image.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-3 border-t border-slate-100 pt-5 dark:border-slate-700 sm:flex-row sm:items-center sm:justify-end">
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-900/40"
+                >
+                  Clear
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-200 transition-all duration-300 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 dark:shadow-blue-900/30"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                      Adding Test...
+                    </>
+                  ) : (
+                    <>
+                      <FaPlus className="text-xs" /> Add Test
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          <div className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-lg shadow-slate-200/50 dark:border-slate-700 dark:bg-slate-800 dark:shadow-black/30">
+            <div className="border-b border-slate-100 px-5 py-4 dark:border-slate-700">
+              <h3 className="text-base font-bold text-slate-800 dark:text-white">
+                Live Preview
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                How the test appears in the directory
+              </p>
+            </div>
+
+            <div className="h-40 w-full bg-slate-100 dark:bg-slate-900/40">
+              {preview ? (
+                <img
+                  src={preview}
+                  alt="Test preview"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center gap-2 text-slate-300 dark:text-slate-600">
+                  <FaImage className="text-4xl" />
+                  <span className="text-xs font-medium">Image preview</span>
+                </div>
+              )}
+            </div>
+
+            <div className="p-5">
+              <span
+                className={`inline-flex rounded-full px-3 py-1 text-[11px] font-semibold ${
+                  categoryStyles[category] || categoryStyles.pathology
+                }`}
+              >
+                {categoryMeta?.label || "Category"}
+              </span>
+              <h4 className="mt-3 line-clamp-1 text-lg font-bold text-slate-800 dark:text-white">
+                {name?.trim() || "Test name"}
+              </h4>
+              <p className="mt-1 line-clamp-3 text-sm text-slate-500 dark:text-slate-400">
+                {details?.trim() || "Test details will appear here."}
+              </p>
+              <p className="mt-4 text-xl font-extrabold text-blue-600 dark:text-blue-400">
+                ৳ {price ? Number(price).toLocaleString() : "0"}
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-3xl border border-slate-100 bg-white p-5 shadow-lg shadow-slate-200/50 dark:border-slate-700 dark:bg-slate-800 dark:shadow-black/30">
+            <h3 className="flex items-center gap-2 text-base font-bold text-slate-800 dark:text-white">
+              <FaCircleCheck className="text-emerald-500" /> Before you publish
+            </h3>
+            <ul className="mt-4 space-y-3 text-sm text-slate-600 dark:text-slate-300">
+              {[
+                "Use the exact test name patients will search for.",
+                "Pick the correct department so filters work.",
+                "Add clear preparation instructions in details.",
+                "Upload a clear, square image for best cards.",
+              ].map((tip) => (
+                <li key={tip} className="flex items-start gap-2">
+                  <FaCircleCheck className="mt-0.5 shrink-0 text-xs text-emerald-500" />
+                  <span>{tip}</span>
+                </li>
+              ))}
+            </ul>
+            <Link
+              to="/allTests"
+              className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+            >
+              View test directory <FaArrowRight className="text-[10px]" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 };
 
